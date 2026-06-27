@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReportStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
+enum ReportType {
+  EMERGENCY
+  NON_EMERGENCY
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  reportId    String      @unique
+  userId      Int?
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail   String?     // Store email in case user account is deleted
+  type        ReportType
+  title       String
+  description String
+  reportType  String
+  location    String?
+  latitude    Float?
+  longitude   Float?
+  image       String?
+  status      ReportStatus @default(PENDING)
+  emailSent   Boolean     @default(false)  // Track if confirmation email was sent
+  statusEmailsSent Json    @default("{}")   // Track which status update emails were sent
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  @@index([reportId])
+  @@index([userId])
+  @@index([userEmail])
+}
+
+model User {
+  id       Int      @id @default(autoincrement())
+  email    String   @unique
+  name     String
+  password String
+  role     Role     @default(USER)
+  reports  Report[]
+}
+
+enum Role {
+  ADMIN
+  MODERATOR
+  USER
+}
